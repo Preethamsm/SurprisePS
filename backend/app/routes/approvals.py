@@ -1,53 +1,25 @@
+# backend/app/routes/approvals.py
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from typing import List
 import sqlite3
 from ..config import DATABASE_PATH
 
-router = APIRouter(prefix="/approvals", tags=["Approvals"])
+router = APIRouter(prefix="/api/approvals", tags=["Approvals"])
 
-def get_db_connection():
+class Approval(BaseModel):
+    id: int
+    expense_id: int
+    approver_id: int
+    approval_level: int
+    status: str
+    comments: str | None
+
+@router.get("/", response_model=List[Approval])
+async def get_approvals():
     conn = sqlite3.connect(DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-@router.get("/pending")
-def get_pending_requests():
-    conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM expenses WHERE status = 'Pending'")
-    rows = cursor.fetchall()
+    cursor.execute("SELECT id, expense_id, approver_id, approval_level, status, comments FROM approvals")
+    approvals = cursor.fetchall()
     conn.close()
-    return [dict(row) for row in rows]
-
-@router.put("/{expense_id}/approve")
-def approve_request(expense_id: int):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM expenses WHERE id = ?", (expense_id,))
-    expense = cursor.fetchone()
-    if expense is None:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Expense not found")
-    cursor.execute(
-        "UPDATE expenses SET status = 'Approved', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (expense_id,)
-    )
-    conn.commit()
-    conn.close()
-    return {"message": f"Expense {expense_id} approved successfully."}
-
-@router.put("/{expense_id}/reject")
-def reject_request(expense_id: int):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM expenses WHERE id = ?", (expense_id,))
-    expense = cursor.fetchone()
-    if expense is None:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Expense not found")
-    cursor.execute(
-        "UPDATE expenses SET status = 'Rejected', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (expense_id,)
-    )
-    conn.commit()
-    conn.close()
-    return {"message": f"Expense {expense_id} rejected successfully."}
+    return [Approval(id=a[0], expense_id=a[1], approver_id=a[2], approval_level=a[3], status=a[4], comments=a[5]) for a in approvals]

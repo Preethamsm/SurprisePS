@@ -1,70 +1,25 @@
-from fastapi import APIRouter
+# backend/app/routes/expenses.py
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+from typing import List
 import sqlite3
 from ..config import DATABASE_PATH
-from datetime import date
 
 router = APIRouter(prefix="/api/expenses", tags=["Expenses"])
 
-# Request body schema
-class ExpenseCreate(BaseModel):
+class Expense(BaseModel):
+    id: int
     employee_id: int
     amount: float
-    description: str
-    category: str = "General"   # default category
-    currency: str = "USD"       # default currency
-    expense_date: date = date.today()  # default today
+    category: str
+    description: str | None
+    status: str
 
-# Get all expenses
-@router.get("/")
-def get_expenses():
+@router.get("/", response_model=List[Expense])
+async def get_expenses():
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, employee_id, amount, description, status FROM expenses")
-    rows = cursor.fetchall()
+    cursor.execute("SELECT id, employee_id, amount, category, description, status FROM expenses")
+    expenses = cursor.fetchall()
     conn.close()
-
-    return [
-        {
-            "id": row[0],
-            "employee_id": row[1],
-            "amount": row[2],
-            "description": row[3],
-            "status": row[4]
-        }
-        for row in rows
-    ]
-
-# Add a new expense
-@router.post("/")
-def create_expense(expense: ExpenseCreate):
-    conn = sqlite3.connect(DATABASE_PATH)
-    cursor = conn.cursor()
-    cursor.execute(
-        """INSERT INTO expenses 
-           (employee_id, amount, description, category, currency, expense_date, status) 
-           VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (
-            expense.employee_id,
-            expense.amount,
-            expense.description,
-            expense.category,
-            expense.currency,
-            expense.expense_date,
-            "Pending"
-        )
-    )
-    conn.commit()
-    new_id = cursor.lastrowid
-    conn.close()
-
-    return {
-        "id": new_id,
-        "employee_id": expense.employee_id,
-        "amount": expense.amount,
-        "description": expense.description,
-        "category": expense.category,
-        "currency": expense.currency,
-        "expense_date": str(expense.expense_date),
-        "status": "Pending"
-    }
+    return [Expense(id=e[0], employee_id=e[1], amount=e[2], category=e[3], description=e[4], status=e[5]) for e in expenses]

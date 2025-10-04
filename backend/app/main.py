@@ -1,16 +1,12 @@
-"""
-Main FastAPI application for Expense Reimbursement System.
-Includes routers for authentication, users, expenses, and approvals.
-"""
-
+# backend/app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import sqlite3
-from contextlib import asynccontextmanager
 import os
 
-# ---------------- CONFIG ----------------
-DATABASE_PATH = "expense_system.db"
+from app.routes import auth, users, expenses, approvals
+
+DATABASE_PATH = "expenses.db"
 
 # ---------------- DATABASE INIT ----------------
 def init_database():
@@ -70,33 +66,21 @@ def init_database():
     conn.commit()
     conn.close()
 
-# ---------------- FASTAPI LIFESPAN ----------------
-
-# Initialize database at app startup
 if not os.path.exists(DATABASE_PATH):
     init_database()
-    print("✓ Database initialized with tables")
-
-
+    print("✓ Database initialized")
 
 # ---------------- FASTAPI APP ----------------
-app = FastAPI(
-    title="Expense Approval System",
-    version="1.0.0",
-    description="Multi-level expense approval system"
-)
+app = FastAPI(title="Expense Approval System", version="1.0.0")
 
-
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
-    allow_headers=["*"],
-    allow_credentials=True
+    allow_headers=["*"]
 )
 
-# Root endpoint
+# Root
 @app.get("/")
 def root():
     return {"message": "Expense Approval System API", "status": "running", "docs": "/docs"}
@@ -114,17 +98,12 @@ def health_check():
     except Exception as e:
         return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
 
-
-# ---------------- IMPORT ROUTERS ----------------
-from app.routes import auth, users, expenses, approvals
-
+# Include routers
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(expenses.router)
 app.include_router(approvals.router)
 
-
-# ---------------- RUN ----------------
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
