@@ -48,20 +48,22 @@ def init_database():
     """)
 
     # Approvals table
+    # Approvals table
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS approvals (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            expense_id INTEGER NOT NULL,
-            approver_id INTEGER NOT NULL,
-            approval_level INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Rejected')),
-            comments TEXT,
-            approved_at TIMESTAMP,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (expense_id) REFERENCES expenses(id),
-            FOREIGN KEY (approver_id) REFERENCES users(id)
-        )
+    CREATE TABLE IF NOT EXISTS approvals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        expense_id INTEGER NOT NULL,
+        approver_id INTEGER NOT NULL,
+        approval_level INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Rejected')),
+        comments TEXT,
+        approved_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (expense_id) REFERENCES expenses(id),
+        FOREIGN KEY (approver_id) REFERENCES users(id)
+    )
     """)
+
 
     conn.commit()
     conn.close()
